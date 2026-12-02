@@ -1,0 +1,8 @@
+# Etap 1 - zależności uruchomieniowe (komputer pokładowy / laptop)
+numpy>=1.24
+opencv-python>=4.8        # na Jetsonie: OpenCV z JetPacka (nie instalować z pip)
+pyyaml>=6.0
+pillow>=9.0               # odczyt EXIF (zapas, gdy brak telemetrii)
+matplotlib>=3.7           # tylko wykres mapa.png
+scipy>=1.10               # tylko tools/calibrate_camera.py
+# trening YOLO (opcjonalnie, NIE na pokładzie): ultralytics

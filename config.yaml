@@ -1,0 +1,81 @@
+# Konfiguracja Etapu 1 - detekcja, geolokalizacja, model zrzutu.
+# Wszystkie wartości można zmieniać bez modyfikacji kodu.
+
+camera:                      # AR0234 + obiektyw 8 mm
+  width: 1920
+  height: 1200
+  focal_mm: 8.0
+  pixel_um: 3.0              # rozmiar piksela AR0234
+  k1: 0.0                    # dystorsja (brak kalibracji -> 0; obiektyw 8 mm ma ją małą)
+  k2: 0.0
+  # Montaż kamery względem kadłuba - wyznaczony samokalibracją (tools/calibrate_camera.py)
+  # na danych zdjecia2 + zdjecia3: góra obrazu = lewe skrzydło, prawa krawędź obrazu = nos.
+  mount_yaw_deg: 270.0
+  mount_roll_deg: -6.6       # ±0.13° (kompensuje m.in. stały przechył ~+9° raportowany przez AHRS)
+  mount_pitch_deg: -13.5     # ±0.10°
+  use_roll: true             # false, jeśli kamera na stabilizowanym gimbalu
+  use_pitch: true
+
+geoloc:
+  ground_alt_msl: 88.6       # wysokość terenu n.p.m. [m] (±0.5 m z samokalibracji)
+  time_offset_s: -0.27       # chwila ekspozycji względem znacznika telemetrii (±0.02 s)
+  min_agl_m: 20              # klatki poza zakresem wysokości są pomijane
+  max_agl_m: 120
+  max_off_nadir_deg: 40      # detekcje dalej od pionu odrzucane (duży błąd)
+  max_accel_ms2: 4.0         # twardy próg: klatki w bardzo gwałtownym manewrze odrzucane
+  accel_sigma_deg_per_ms2: 2.0  # w manewrze rośnie błąd orientacji -> mniejsza waga detekcji
+  max_tilt_deg: 35           # |roll| lub |pitch| powyżej - klatka odrzucana
+  att_sigma_deg: 1.0         # niepewność orientacji (do propagacji błędów)
+  px_sigma: 4.0              # niepewność położenia obiektu w obrazie [px]
+  alt_sigma_m: 2.0           # niepewność wysokości AGL [m]
+  calib_sigma_m: 1.0         # resztkowy błąd kalibracji (rozrzut residuów ~1 m)
+
+detector:
+  backend: color             # color | onnx
+  onnx_model: models/best.onnx
+  imgsz: 640
+  conf_thr: 0.25
+  color: {}                  # nadpisania progów ColorBlobDetector (patrz prl/detector.py)
+
+fusion:
+  cluster_eps_m: 6.0
+  min_target_conf: 0.5
+  zone_margin_m: 10.0        # cel może leżeć do 10 m poza nominalną granicą strefy
+
+payload:                     # parametry ładunku - UZUPEŁNIĆ wartościami rzeczywistymi
+  mass_kg: 0.5
+  cd: 0.6
+  area_m2: 0.0079            # przekrój czołowy (kula/butelka ~10 cm)
+  release_delay_s: 0.15      # opóźnienie serwa + mechanizmu
+
+drop:
+  drop_agl_m: 50.0
+  drop_airspeed_ms: 15.0     # prędkość zrzutu (zakres samolotu 12-20 m/s)
+  wind_en_ms: [0.0, 0.0]     # wiatr [E, N] (kierunek, W KTÓRYM wieje) - z WIND/EKF w locie
+  max_bank_deg: 30.0         # -> promień zakrętu R = V^2/(g tan φ)
+  runin_m: 80.0              # prosta podejścia przed zrzutem (stabilizacja toru)
+  exit_m: 30.0               # prosta po zrzucie
+  heading_step_deg: 5.0
+  tailwind_penalty_m_per_ms: 15.0
+  end_heading_deg: null      # kurs w punkcie końca przeszukiwania (null = nieznany)
+  temperature_c: null        # null -> atmosfera wzorcowa
+
+montecarlo:
+  n: 400
+  sigmas: {speed_ms: 1.0, alt_m: 2.0, heading_deg: 3.0, cd_rel: 0.25, wind_ms: 1.0, delay_s: 0.05}
+
+failsafe:
+  # Punkty zapasowe w strefie (lat, lon) używane, gdy cel nie zostanie wykryty.
+  # null -> wyznaczane automatycznie na osi strefy (1/3 i 2/3 długości) z ostrzeżeniem.
+  fallback_points: null
+  max_consecutive_bad_frames: 10
+
+overlay:                     # zdjęcia z drona zrzutowane na mapę (kontrola geolokalizacji)
+  enabled: true
+  landmark_count: 3          # ile zdjęć z początku lotu (pas startowy) nałożyć jako punkt kontrolny
+  landmark_search: 16        # spośród ilu pierwszych zdjęć wybierać
+
+output:
+  save_crops: true
+  log_level: DEBUG
+  console_level: INFO
